@@ -1,7 +1,13 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, DateTime, ForeignKey
+from sqlalchemy import (
+    String,
+    DateTime,
+    ForeignKey,
+    Text,
+    UniqueConstraint
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
@@ -11,6 +17,14 @@ from app.database.base import Base
 
 class Idempotency(Base):
     __tablename__ = "idempotency_records"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "idempotency_key",
+            name="uq_user_idempotency_key"
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -26,7 +40,6 @@ class Idempotency(Base):
 
     idempotency_key: Mapped[str] = mapped_column(
         String(255),
-        unique=True,
         nullable=False
     )
 
@@ -42,6 +55,7 @@ class Idempotency(Base):
     )
 
     response_data: Mapped[str | None] = mapped_column(
+        Text,
         nullable=True
     )
 

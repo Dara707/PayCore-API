@@ -16,26 +16,26 @@ from uuid import UUID
 router = APIRouter(prefix="/transfers", tags=["Transfers"])
 
 
-@router.post(
-    "/",
-    response_model=TransactionResponse,
-    status_code=201
-)
+@router.post("/", response_model=TransactionResponse, status_code=201)
 def create_transfer(
     transfer_data: TransferCreate,
+    idempotency_key: str = Header(
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=255
+    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    transaction = transfer_funds(
+    return transfer_funds(
         db=db,
         sender_user_id=current_user.id,
         receiver_wallet_id=transfer_data.receiver_wallet_id,
         amount=transfer_data.amount,
-        description=transfer_data.description
+        description=transfer_data.description,
+        idempotency_key=idempotency_key
     )
-
-    return transaction
-
+    
 @router.get("/history")
 def get_transaction_history(
     db: Session = Depends(get_db),
