@@ -1,0 +1,56 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+
+from app.database.connection import get_db
+from app.models.wallet import Wallet
+from app.models.user import User
+from app.core.dependencies import get_current_user
+
+router = APIRouter(prefix="/wallets", tags=["Wallets"])
+
+
+@router.get("/me")
+def get_my_wallet(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    wallet = db.query(Wallet).filter(
+        Wallet.user_id == current_user.id
+    ).first()
+
+    if not wallet:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Wallet not found"
+        )
+
+    return {
+        "wallet_id": str(wallet.id),
+        "user_id": str(wallet.user_id),
+        "balance": wallet.balance,
+        "currency": wallet.currency,
+        "balance_in_naira": wallet.balance / 100
+    }
+
+
+@router.get("/balance")
+def get_wallet_balance(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    wallet = db.query(Wallet).filter(
+        Wallet.user_id == current_user.id
+    ).first()
+
+    if not wallet:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Wallet not found"
+        )
+
+    return {
+        "balance": wallet.balance,
+        "currency": wallet.currency,
+        "balance_in_naira": wallet.balance / 100
+    }
